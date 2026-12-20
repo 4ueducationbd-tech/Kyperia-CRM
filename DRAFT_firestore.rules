@@ -1,0 +1,375 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == '4ueducationbd@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwnerUid(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isDocOwner() {
+      return isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidDistrict(d) {
+      return d is string && d in ['Limassol', 'Paphos', 'Nicosia', 'Larnaca', 'Famagusta'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'agencyName', 'preferredLang', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'agencyName', 'websiteUrl', 'preferredLang', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && (data.uid == request.auth.uid || isAdmin())
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 140
+        && (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 250))
+        && data.preferredLang is string && data.preferredLang in ['en', 'el']
+        && data.role is string && data.role in ['agent', 'developer', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgent(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'email', 'phone', 'district', 'licenseNumber', 'defaultSplitPct', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'email', 'phone', 'district', 'licenseNumber', 'defaultSplitPct', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 40
+        && isValidDistrict(data.district)
+        && data.licenseNumber is string && data.licenseNumber.size() >= 1 && data.licenseNumber.size() <= 60
+        && data.defaultSplitPct is number && data.defaultSplitPct >= 0 && data.defaultSplitPct <= 100
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'district', 'area', 'propertyType', 'status',
+          'priceEur', 'bedrooms', 'bathrooms', 'coveredSqm',
+          'titleDeedsStatus', 'vatScheme', 'prEligible', 'commissionRatePct',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'titleEl', 'district', 'area', 'propertyType', 'status',
+          'priceEur', 'bedrooms', 'bathrooms', 'coveredSqm', 'plotSqm', 'developerName',
+          'titleDeedsStatus', 'vatScheme', 'prEligible', 'commissionRatePct',
+          'imageUrl', 'description', 'descriptionEl', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && (!('titleEl' in data) || (data.titleEl is string && data.titleEl.size() <= 160))
+        && isValidDistrict(data.district)
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 100
+        && data.propertyType is string && data.propertyType in ['villa', 'apartment', 'penthouse', 'townhouse', 'commercial', 'plot', 'off_plan']
+        && data.status is string && data.status in ['available', 'reserved', 'under_offer', 'sold']
+        && data.priceEur is number && data.priceEur >= 0 && data.priceEur <= 1000000000
+        && data.bedrooms is int && data.bedrooms >= 0 && data.bedrooms <= 50
+        && data.bathrooms is int && data.bathrooms >= 0 && data.bathrooms <= 50
+        && data.coveredSqm is number && data.coveredSqm >= 0 && data.coveredSqm <= 1000000
+        && (!('plotSqm' in data) || (data.plotSqm is number && data.plotSqm >= 0 && data.plotSqm <= 10000000))
+        && (!('developerName' in data) || (data.developerName is string && data.developerName.size() <= 120))
+        && data.titleDeedsStatus is string && data.titleDeedsStatus in ['ready', 'pending', 'off_plan']
+        && data.vatScheme is string && data.vatScheme in ['vat_5', 'vat_19', 'resale_exempt']
+        && data.prEligible is bool
+        && data.commissionRatePct is number && data.commissionRatePct >= 0 && data.commissionRatePct <= 25
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1500))
+        && (!('descriptionEl' in data) || (data.descriptionEl is string && data.descriptionEl.size() <= 1500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'clientName', 'clientEmail', 'clientPhone', 'preferredLang',
+          'buyerCategory', 'budgetEur', 'district', 'source', 'stage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'clientName', 'clientEmail', 'clientPhone', 'preferredLang',
+          'buyerCategory', 'budgetEur', 'district', 'propertyId', 'propertyTitle',
+          'assignedAgentId', 'assignedAgentName', 'source', 'stage', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && data.clientEmail is string && data.clientEmail.size() >= 3 && data.clientEmail.size() <= 200
+        && data.clientPhone is string && data.clientPhone.size() >= 3 && data.clientPhone.size() <= 40
+        && data.preferredLang is string && data.preferredLang in ['en', 'el']
+        && data.buyerCategory is string && data.buyerCategory in ['pr_investor', 'relocation', 'holiday_home', 'local_buyer', 'commercial']
+        && data.budgetEur is number && data.budgetEur >= 0 && data.budgetEur <= 1000000000
+        && isValidDistrict(data.district)
+        && (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 128))
+        && (!('propertyTitle' in data) || (data.propertyTitle is string && data.propertyTitle.size() <= 160))
+        && (!('assignedAgentId' in data) || (data.assignedAgentId is string && data.assignedAgentId.size() <= 128))
+        && (!('assignedAgentName' in data) || (data.assignedAgentName is string && data.assignedAgentName.size() <= 120))
+        && data.source is string && data.source in ['theitmechanics_web', 'whatsapp', 'portal', 'referral', 'walk_in']
+        && data.stage is string && data.stage in ['new', 'contacted', 'viewing', 'offer', 'closed_won', 'lost']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommission(data) {
+      return data.keys().hasAll([
+          'ownerId', 'propertyId', 'propertyTitle', 'district', 'agentId', 'agentName',
+          'dealValueEur', 'commissionRatePct', 'grossCommissionEur', 'agentSplitPct',
+          'agentPayoutEur', 'vatAmountEur', 'coBrokerFeeEur', 'status', 'closingDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'propertyId', 'propertyTitle', 'district', 'agentId', 'agentName',
+          'dealValueEur', 'commissionRatePct', 'grossCommissionEur', 'agentSplitPct',
+          'agentPayoutEur', 'vatAmountEur', 'coBrokerFeeEur', 'status', 'closingDate',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && isValidId(data.propertyId)
+        && data.propertyTitle is string && data.propertyTitle.size() >= 1 && data.propertyTitle.size() <= 160
+        && isValidDistrict(data.district)
+        && isValidId(data.agentId)
+        && data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 120
+        && data.dealValueEur is number && data.dealValueEur >= 0 && data.dealValueEur <= 1000000000
+        && data.commissionRatePct is number && data.commissionRatePct >= 0 && data.commissionRatePct <= 25
+        && data.grossCommissionEur is number && data.grossCommissionEur >= 0 && data.grossCommissionEur <= 250000000
+        && data.agentSplitPct is number && data.agentSplitPct >= 0 && data.agentSplitPct <= 100
+        && data.agentPayoutEur is number && data.agentPayoutEur >= 0 && data.agentPayoutEur <= 250000000
+        && data.vatAmountEur is number && data.vatAmountEur >= 0 && data.vatAmountEur <= 50000000
+        && data.coBrokerFeeEur is number && data.coBrokerFeeEur >= 0 && data.coBrokerFeeEur <= 50000000
+        && data.status is string && data.status in ['pending', 'contract_signed', 'transfer_completed', 'paid']
+        && data.closingDate is string && data.closingDate.size() >= 4 && data.closingDate.size() <= 32
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReelProject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'propertyTitle', 'aspectRatio', 'grade', 'language',
+          'headlineEn', 'headlineEl', 'scenesCount', 'durationSec', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'propertyId', 'propertyTitle', 'aspectRatio', 'grade', 'language',
+          'headlineEn', 'headlineEl', 'captionEn', 'captionEl', 'voiceoverEn', 'voiceoverEl',
+          'scenesCount', 'durationSec', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && (data.ownerId == request.auth.uid || isAdmin())
+        && (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 128))
+        && data.propertyTitle is string && data.propertyTitle.size() >= 1 && data.propertyTitle.size() <= 160
+        && data.aspectRatio is string && data.aspectRatio in ['9:16', '16:9']
+        && data.grade is string && data.grade in ['mediterranean_gold', 'aegean_crisp', 'limassol_twilight']
+        && data.language is string && data.language in ['en', 'el', 'bilingual']
+        && data.headlineEn is string && data.headlineEn.size() <= 180
+        && data.headlineEl is string && data.headlineEl.size() <= 180
+        && (!('captionEn' in data) || (data.captionEn is string && data.captionEn.size() <= 1000))
+        && (!('captionEl' in data) || (data.captionEl is string && data.captionEl.size() <= 1000))
+        && (!('voiceoverEn' in data) || (data.voiceoverEn is string && data.voiceoverEn.size() <= 1200))
+        && (!('voiceoverEl' in data) || (data.voiceoverEl is string && data.voiceoverEl.size() <= 1200))
+        && data.scenesCount is int && data.scenesCount >= 1 && data.scenesCount <= 20
+        && data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 180
+        && data.createdAt is timestamp;
+    }
+
+    // Admins registry (managed via Firebase console / Admin only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwnerUid(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // User profiles (PII strictly restricted to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwnerUid(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role in ['agent', 'developer']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwnerUid(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'agencyName', 'websiteUrl', 'preferredLang', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Local Cyprus Agents
+    match /agents/{agentId} {
+      allow get: if isValidId(agentId) && (isDocOwner() || isAdmin());
+      allow list: if isVerified() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isValidId(agentId)
+        && isVerified()
+        && isValidAgent(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(agentId)
+        && isVerified()
+        && isValidAgent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isDocOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'district', 'licenseNumber', 'defaultSplitPct', 'active', 'updatedAt']))
+        );
+      allow delete: if isValidId(agentId) && (isDocOwner() || isAdmin());
+    }
+
+    // Cyprus Properties & Developments
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId) && (isDocOwner() || isAdmin());
+      allow list: if isVerified() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isValidId(propertyId)
+        && isVerified()
+        && isValidProperty(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(propertyId)
+        && isVerified()
+        && isValidProperty(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isDocOwner() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'titleEl', 'district', 'area', 'propertyType', 'status',
+            'priceEur', 'bedrooms', 'bathrooms', 'coveredSqm', 'plotSqm', 'developerName',
+            'titleDeedsStatus', 'vatScheme', 'prEligible', 'commissionRatePct',
+            'imageUrl', 'description', 'descriptionEl', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(propertyId) && (isDocOwner() || isAdmin());
+    }
+
+    // Client Inquiries & Pipeline
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && (isDocOwner() || isAdmin());
+      allow list: if isVerified() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isValidId(inquiryId)
+        && isVerified()
+        && isValidInquiry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && isVerified()
+        && isValidInquiry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isDocOwner()
+            && !(existing().stage in ['closed_won', 'lost'])
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'clientName', 'clientEmail', 'clientPhone', 'preferredLang',
+                'buyerCategory', 'budgetEur', 'district', 'propertyId', 'propertyTitle',
+                'assignedAgentId', 'assignedAgentName', 'source', 'stage', 'notes', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isValidId(inquiryId) && (isDocOwner() || isAdmin());
+    }
+
+    // Local Agent Commissions
+    match /commissions/{commissionId} {
+      allow get: if isValidId(commissionId) && (isDocOwner() || isAdmin());
+      allow list: if isVerified() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isValidId(commissionId)
+        && isVerified()
+        && isValidCommission(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/properties/$(incoming().propertyId))
+        && exists(/databases/$(database)/documents/agents/$(incoming().agentId));
+      allow update: if isValidId(commissionId)
+        && isVerified()
+        && isValidCommission(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isDocOwner()
+            && existing().status != 'paid'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'dealValueEur', 'commissionRatePct', 'grossCommissionEur', 'agentSplitPct',
+                'agentPayoutEur', 'vatAmountEur', 'coBrokerFeeEur', 'status', 'closingDate', 'notes', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isValidId(commissionId) && (isDocOwner() || isAdmin());
+    }
+
+    // Saved AI Reel Projects
+    match /reels/{reelId} {
+      allow get: if isValidId(reelId) && (isDocOwner() || isAdmin());
+      allow list: if isVerified() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isValidId(reelId)
+        && isVerified()
+        && isValidReelProject(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(reelId) && (isDocOwner() || isAdmin());
+    }
+  }
+}

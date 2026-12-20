@@ -1,0 +1,516 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Cyprus real estate agency or developer workspace profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "agencyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["en", "el"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["agent", "developer", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "agencyName", "preferredLang", "role", "createdAt", "updatedAt"]
+    },
+    "Agent": {
+      "title": "Agent",
+      "description": "Local licensed Cyprus real estate agent for commission splits and lead assignment.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "district": {
+          "type": "string",
+          "enum": ["Limassol", "Paphos", "Nicosia", "Larnaca", "Famagusta"]
+        },
+        "licenseNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "defaultSplitPct": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "email", "phone", "district", "licenseNumber", "defaultSplitPct", "active", "createdAt", "updatedAt"]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Cyprus real estate listing or developer unit with Title Deeds and VAT metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "titleEl": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "district": {
+          "type": "string",
+          "enum": ["Limassol", "Paphos", "Nicosia", "Larnaca", "Famagusta"]
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": ["villa", "apartment", "penthouse", "townhouse", "commercial", "plot", "off_plan"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "reserved", "under_offer", "sold"]
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "bedrooms": {
+          "type": "integer"
+        },
+        "bathrooms": {
+          "type": "integer"
+        },
+        "coveredSqm": {
+          "type": "number"
+        },
+        "plotSqm": {
+          "type": "number"
+        },
+        "developerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "titleDeedsStatus": {
+          "type": "string",
+          "enum": ["ready", "pending", "off_plan"]
+        },
+        "vatScheme": {
+          "type": "string",
+          "enum": ["vat_5", "vat_19", "resale_exempt"]
+        },
+        "prEligible": {
+          "type": "boolean"
+        },
+        "commissionRatePct": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "descriptionEl": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "district",
+        "area",
+        "propertyType",
+        "status",
+        "priceEur",
+        "bedrooms",
+        "bathrooms",
+        "coveredSqm",
+        "titleDeedsStatus",
+        "vatScheme",
+        "prEligible",
+        "commissionRatePct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Buyer or investor inquiry routed to a local Cyprus agent.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "clientEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "clientPhone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["en", "el"]
+        },
+        "buyerCategory": {
+          "type": "string",
+          "enum": ["pr_investor", "relocation", "holiday_home", "local_buyer", "commercial"]
+        },
+        "budgetEur": {
+          "type": "number"
+        },
+        "district": {
+          "type": "string",
+          "enum": ["Limassol", "Paphos", "Nicosia", "Larnaca", "Famagusta"]
+        },
+        "propertyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "propertyTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "assignedAgentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedAgentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "source": {
+          "type": "string",
+          "enum": ["theitmechanics_web", "whatsapp", "portal", "referral", "walk_in"]
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["new", "contacted", "viewing", "offer", "closed_won", "lost"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientName",
+        "clientEmail",
+        "clientPhone",
+        "preferredLang",
+        "buyerCategory",
+        "budgetEur",
+        "district",
+        "source",
+        "stage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Commission": {
+      "title": "Commission",
+      "description": "Local Cyprus agent commission ledger with 19% VAT and co-broker calculations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "district": {
+          "type": "string",
+          "enum": ["Limassol", "Paphos", "Nicosia", "Larnaca", "Famagusta"]
+        },
+        "agentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dealValueEur": {
+          "type": "number"
+        },
+        "commissionRatePct": {
+          "type": "number"
+        },
+        "grossCommissionEur": {
+          "type": "number"
+        },
+        "agentSplitPct": {
+          "type": "number"
+        },
+        "agentPayoutEur": {
+          "type": "number"
+        },
+        "vatAmountEur": {
+          "type": "number"
+        },
+        "coBrokerFeeEur": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "contract_signed", "transfer_completed", "paid"]
+        },
+        "closingDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "propertyId",
+        "propertyTitle",
+        "district",
+        "agentId",
+        "agentName",
+        "dealValueEur",
+        "commissionRatePct",
+        "grossCommissionEur",
+        "agentSplitPct",
+        "agentPayoutEur",
+        "vatAmountEur",
+        "coBrokerFeeEur",
+        "status",
+        "closingDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReelProject": {
+      "title": "ReelProject",
+      "description": "Saved AI-directed realistic video reel storyboard and bilingual copy metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "propertyTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["9:16", "16:9"]
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["mediterranean_gold", "aegean_crisp", "limassol_twilight"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "el", "bilingual"]
+        },
+        "headlineEn": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "headlineEl": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "captionEn": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "captionEl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "voiceoverEn": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "voiceoverEl": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "scenesCount": {
+          "type": "integer"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "propertyTitle",
+        "aspectRatio",
+        "grade",
+        "language",
+        "headlineEn",
+        "headlineEl",
+        "scenesCount",
+        "durationSec",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated agency user profiles (PII restricted to owner or admin)."
+    },
+    "/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/Agent" },
+      "description": "Local Cyprus real estate agents managed by the agency."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Cyprus real estate listings and developer units."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Client inquiries and buyer pipeline records."
+    },
+    "/commissions/{commissionId}": {
+      "schema": { "$ref": "#/entities/Commission" },
+      "description": "Local agent commission and VAT calculations."
+    },
+    "/reels/{reelId}": {
+      "schema": { "$ref": "#/entities/ReelProject" },
+      "description": "AI-directed property reel metadata and bilingual scripts."
+    }
+  }
+}

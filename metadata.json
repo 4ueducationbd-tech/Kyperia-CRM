@@ -1,0 +1,6 @@
+{
+  "name": "Kypria Realty CRM",
+  "description": "Bilingual (Greek & English) CRM for Cyprus real estate agents and developers tracking properties, client inquiries, local agent commissions, and AI-directed property video reels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
